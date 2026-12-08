@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>EYT 603 · 15 Vakalık 3B Örgütsel İlişki Modelleme Motoru</title>
+<style>
+:root{--bg:#071426;--panel:rgba(11,37,69,0.93);--border:rgba(203,213,225,0.22);--text:#F1F5F9;--mut:#94A3B8;--amber:#F4A259;--teal:#0F766E;--steel:#1D4E89;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',Calibri,sans-serif;background:radial-gradient(circle at 48% 45%,#13315C 0%,#0B2545 52%,#050E1D 100%);color:var(--text);user-select:none}
+#topbar{position:fixed;top:0;left:0;right:0;height:54px;z-index:40;background:rgba(11,37,69,0.96);border-bottom:3px solid var(--amber);display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
+.brand h1{font-family:Georgia,serif;font-size:15px;color:#FFF;white-space:nowrap}
+.brand small{color:#CBD5E1;font-size:11px;display:block}
+select#vakaSel{background:#071426;color:#F4A259;border:1px solid var(--amber);border-radius:6px;padding:5px 9px;font-size:12.2px;font-weight:700;max-width:340px}
+.tabs{display:flex;gap:4px;background:rgba(7,20,38,0.7);padding:3px;border-radius:7px}
+.tab{border:0;background:transparent;color:var(--mut);padding:5px 10px;border-radius:5px;font-size:11.5px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--steel);color:#FFF}
+.btn{background:rgba(29,78,137,0.7);color:#FFF;border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:600;cursor:pointer}
+.btn.on{background:var(--teal);border-color:#2DD4BF}
+#view3d{position:fixed;top:54px;left:0;right:0;bottom:0}
+#cv{display:block;width:100%;height:100%;cursor:grab}#cv:active{cursor:grabbing}
+.v2d{position:fixed;top:54px;left:0;right:0;bottom:0;background:#081629;overflow:auto;display:none;padding:18px 22px 60px;z-index:25;user-select:text}
+.v2d.on{display:block}
+#info{position:fixed;top:66px;left:14px;width:300px;background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--amber);border-radius:10px;padding:12px 14px;z-index:30}
+#info h2{font-family:Georgia,serif;font-size:14.5px;color:#F4A259;margin-bottom:4px}
+#info p{font-size:12px;color:#E2E8F0;line-height:1.45}
+#detail{position:fixed;top:66px;right:14px;width:290px;max-height:calc(100vh - 130px);overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-top:3px solid #2DD4BF;border-radius:10px;padding:12px 14px;z-index:30;display:none;user-select:text}
+#detail h3{font-family:Georgia,serif;font-size:14px;color:#FFF;margin-bottom:4px}
+.leg{position:fixed;bottom:12px;left:14px;z-index:31;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:11px;display:flex;gap:10px;flex-wrap:wrap}
+.sw{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+table.t2d{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t2d th,table.t2d td{border:1px solid rgba(203,213,225,0.2);padding:8px;text-align:left;vertical-align:top}
+table.t2d th{background:#0B2545;color:#F4A259}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="brand"><h1>EYT 603 · 3B Örgütsel Modelleme</h1><small>15 Vaka · 4 Katman · Sıfır CDN · 60 FPS</small></div>
+  <select id="vakaSel"></select>
+  <div class="tabs">
+    <button class="tab on" data-v="3d">3B Harita</button>
+    <button class="tab" data-v="tablo">Katman Tablosu</button>
+    <button class="tab" data-v="matris">İlişki Matrisi</button>
+  </div>
+  <div style="display:flex;gap:5px">
+    <button class="btn on" id="rotBtn">⟳ Dönüş</button>
+    <button class="btn" id="pngBtn">PNG</button>
+  </div>
+</div>
+<div id="view3d"><canvas id="cv"></canvas></div>
+<div id="viewTablo" class="v2d"></div>
+<div id="viewMatris" class="v2d"></div>
+<div id="info"><h2 id="i-title"></h2><p id="i-desc"></p><div id="i-kuram" style="margin-top:6px;font-size:11.2px;color:#2DD4BF;font-weight:700"></div></div>
+<div id="detail"><div style="display:flex;justify-content:space-between;align-items:center"><span id="d-layer" style="font-size:10.5px;color:#F4A259;font-weight:700"></span><button class="btn" id="d-close" style="padding:2px 6px">✕</button></div><h3 id="d-name"></h3><p id="d-role" style="font-size:12px;color:#CBD5E1;margin:6px 0"></p><div id="d-rels" style="font-size:11.5px"></div></div>
+<div class="leg">
+  <span><i class="sw" style="background:#64748B"></i>İdari</span>
+  <span><i class="sw" style="background:#2DD4BF"></i>Veri / Akış</span>
+  <span><i class="sw" style="background:#60A5FA"></i>Koordinasyon</span>
+  <span><i class="sw" style="background:#F4A259"></i>Karar / Müdahale</span>
+  <span><i class="sw" style="background:#FB7185"></i>Kopuş / Sapma</span>
+</div>
+<script>
+const LAYERS = ['Merkez','İl','İlçe','Okul'];
+const LY = {'Merkez':10.5,'İl':3.5,'İlçe':-3.5,'Okul':-10.5};
+const RSTYLE = {
+  'IDARI':{c:'#94A3B8',w:1.3,dot:0,sp:0,lbl:'İdari'},
+  'VERI':{c:'#2DD4BF',w:2.0,dot:2,sp:0.42,lbl:'Veri / Akış'},
+  'KOORD':{c:'#60A5FA',w:1.8,dot:1,sp:0.30,lbl:'Koordinasyon'},
+  'KARAR':{c:'#F4A259',w:2.3,dot:2,sp:0.50,lbl:'Karar / Müdahale'},
+  'KOPUS':{c:'#FB7185',w:2.7,dot:3,sp:0.72,lbl:'Kopuş / Sapma'}
+};
+const LCOL = {'Merkez':'#F4A259','İl':'#60A5FA','İlçe':'#2DD4BF','Okul':'#A3E635'};
+
+const CASES = {
+  '1.1':{ad:'1.1 · Devamsızlık mı, Sistem Kırığı mı? (K1.1, K1.4)',kuram:'Katz–Kahn Açık Sistem · Weick Gevşek Eşleşme',
+    desc:'Nakille gelen 29 öğrencinin eski rehberlik kaydı yeni okula akmıyor; ilçe MEM destek kurmadan %10 hedefi dayatıyor.',
+    nodes:[
+      {id:'MEB',ad:'MEB e-Okul',k:'Merkez',r:'Nakil modülü rehberlik özetini aktarmıyor.'},
+      {id:'ILCE',ad:'İlçe MEM',k:'İlçe',r:'Yalnızca "%10 altına indirin" yazılı hedefi gönderdi.'},
+      {id:'RAM',ad:'İlçe RAM',k:'İlçe',r:'Ortak takip mekanizması kurulmadığı için kopuk.'},
+      {id:'ESKI',ad:'Eski Okul',k:'Okul',r:'Akademik/rehberlik geçmişi burada kaldı (girdi kopuşu).'},
+      {id:'YENI',ad:'Yeni MTAL (Müdür)',k:'Okul',r:'Belirtiyi problem sanıp ihtarname refleksi gösteriyor.'},
+      {id:'REHB',ad:'Okul Rehberlik',k:'Okul',r:'Sınır birimi: 29 nakil ve 18 çalışan öğrenciyi fark etti.'}
+    ],
+    edges:[['MEB','ILCE','IDARI','Politika'],['ILCE','YENI','KARAR','%10 oran talimatı'],['ESKI','YENI','KOPUS','Nakil kayıt kopuşu'],['YENI','RAM','KOPUS','Ortak takip yok'],['REHB','YENI','VERI','Saha tespiti (29 nakil)']]
+  },
+  '1.2':{ad:'1.2 · Aynı Okul, Dört Farklı Rapor (K1.2, K1.3)',kuram:'Burrell & Morgan 4 Paradigma · Greenfield · Morgan',
+    desc:'İl MEM önündeki 4 rapor aynı Anadolu lisesindeki başarı düşüşünü 4 farklı ontolojiyle okuyor.',
+    nodes:[
+      {id:'IL',ad:'İl MEM (Müdür)',k:'İl',r:'"Hangisi gerçek?" sorusuyla 4 raporu tartıyor.'},
+      {id:'R1',ad:'Rapor 1: İşlevselci',k:'İlçe',r:'Regresyon: Etüt +%20 → +14 puan (Makine metaforu).'},
+      {id:'R2',ad:'Rapor 2: Yorumlayıcı',k:'İlçe',r:'Greenfield: Öğretmenlerde güven ve anlam kaybı.'},
+      {id:'R3',ad:'Rapor 3: Radikal Yapısalcı',k:'İlçe',r:'Özel ders eşitsizliği ve sınıfsal eleme.'},
+      {id:'R4',ad:'Rapor 4: Eleştirel/Politik',k:'İlçe',r:'İtibar kaygısıyla açık liseye yönlendirme.'},
+      {id:'OKUL',ad:'Anadolu Lisesi',k:'Okul',r:'Tek saha, dört farklı kuramsal okuma.'}
+    ],
+    edges:[['OKUL','R1','VERI','Nicel veri'],['OKUL','R2','VERI','Saha anlamı'],['OKUL','R3','KOPUS','Eşitsizlik'],['OKUL','R4','KOPUS','Açık lise yönlendirmesi'],['R1','IL','KARAR','Etüt önerisi'],['R2','IL','KOORD','Güven onarımı'],['R3','IL','KARAR','Sosyal destek'],['R4','IL','KOPUS','İtibar kör noktası']]
+  },
+  '1.3':{ad:'1.3 · Bağlamı Şemaya Dökmek (K1.5, K1.1)',kuram:'Standart Girdi Şeması · 6 Kademeli Hiyerarşi',
+    desc:'Farklı biçimdeki okul raporları birleştirilemediği için kaynaklar ihtiyaca değil eski sayıya göre dağıtılıyor.',
+    nodes:[
+      {id:'SGB',ad:'MEB Strateji (SGB)',k:'Merkez',r:'Karşılaştırılamayan metin yüzünden eşit dağıtım yapıyor.'},
+      {id:'IL',ad:'İl MEM',k:'İl',r:'İllere arası veri standardı eksik.'},
+      {id:'ILCE',ad:'İlçe Şube Müdürü',k:'İlçe',r:'A, B, C okullarını kıyaslayamıyor.'},
+      {id:'OA',ad:'A Okulu (12 sf metin)',k:'Okul',r:'Yapılandırılmamış serbest anlatı.'},
+      {id:'OB',ad:'B Okulu (2 sayı)',k:'Okul',r:'Bağlamdan kopuk ham rakam.'},
+      {id:'OC',ad:'C Okulu (Veri yok)',k:'Okul',r:'Sinyal hiç üretilmiyor.'}
+    ],
+    edges:[['OA','ILCE','KOPUS','Biçim uyumsuz'],['OB','ILCE','KOPUS','Eksik bağlam'],['OC','ILCE','KOPUS','Veri yok'],['ILCE','IL','IDARI','Eksik özet'],['IL','SGB','KOPUS','Hakkaniyetsiz dağıtım']]
+  },
+  '2.1':{ad:'2.1 · Herkesin İşi, Hiç Kimsenin Sorumluluğu (K2.1, K2.2)',kuram:'Merton Amaç Kayması · RACI · Sıcak Devir',
+    desc:'Kerem nakil olunca eski okul, ilçe MEM ve RAM arasında Hesap Verebilir (A) boşluğu doğuyor.',
+    nodes:[
+      {id:'ILCE',ad:'İlçe MEM Evrak',k:'İlçe',r:'Yazıyı havale etti ama takip etmedi.'},
+      {id:'RAM',ad:'İlçe RAM (6 hafta)',k:'İlçe',r:'6 hafta sonra randevu verdi; gelinmeyince dosyayı kapattı.'},
+      {id:'ESKI',ad:'Eski Ortaokul',k:'Okul',r:'"Artık bizde kayıtlı değil" diyerek kapattı.'},
+      {id:'YENI',ad:'Yeni Ortaokul',k:'Okul',r:'Aktif RAM randevusundan habersiz.'},
+      {id:'OGR',ad:'Kerem (38 gün)',k:'Okul',r:'Sahipsiz fonksiyonda sistemden düştü.'}
+    ],
+    edges:[['ESKI','ILCE','IDARI','Resmî sevk'],['ILCE','RAM','IDARI','Evrak havale'],['RAM','OGR','KOPUS','6 hafta gecikme + kapanış'],['ESKI','YENI','KOPUS','Sıcak devir YOK'],['YENI','OGR','KOPUS','Kayıt görünmüyor']]
+  },
+  '2.2':{ad:'2.2 · İki Hat Arasında Sıkışan Müdür (K2.2, K2.4)',kuram:'Mintzberg Profesyonel Bürokrasi · Merton Örtük İşlev',
+    desc:'18 maddelik merkezî ölçme formu Cuma günleri kâğıt üstünde doluyor ama sınıfta eski rutin sürüyor.',
+    nodes:[
+      {id:'GM',ad:'MEB Genel Müdürlük',k:'Merkez',r:'18 maddelik standart ölçme yönergesi yayımladı.'},
+      {id:'ILCE',ad:'İlçe MEM',k:'İlçe',r:'Cuma günleri %100 form uyumu izliyor.'},
+      {id:'MUD',ad:'Okul Müdürü (Tampon)',k:'Okul',r:'İdari hat ile mesleki hat arasında sıkıştı; sessiz kaldı.'},
+      {id:'ZUM',ad:'Matematik/Edebiyat Zümresi',k:'Okul',r:'Sınıf farklılıkları nedeniyle formu biçimsel dolduruyor.'},
+      {id:'SIN',ad:'Sınıf İçi Pratik',k:'Okul',r:'Kapı kapanınca eski hızda ders sürüyor.'}
+    ],
+    edges:[['GM','ILCE','IDARI','18 maddelik yönerge'],['ILCE','MUD','KARAR','%100 uyum baskısı'],['MUD','ZUM','IDARI','Form talebi'],['ZUM','MUD','VERI','Kâğıt üstü %100'],['ZUM','SIN','KOPUS','Sınıf pratiği ayrıştı']]
+  },
+  '2.3':{ad:'2.3 · Belediye Otobüsü, STK Bursu (K2.3, K2.1)',kuram:'Pfeffer Kaynak Bağımlılığı · Provan–Kenis Ağ Yönetişimi',
+    desc:'Seçim sonrası belediye servisi kesilince ve STK şart koşunca okulun devamsızlık kazanımı çöküyor.',
+    nodes:[
+      {id:'MEB',ad:'MEB Bütçe',k:'Merkez',r:'Okulda esnek ulaşım/sosyal destek ödeneği yok.'},
+      {id:'BEL',ad:'İlçe Belediyesi',k:'İlçe',r:'Yönetim değişince sabah servisini tek günde kesti.'},
+      {id:'STK',ad:'Yerel Dernek (STK)',k:'İlçe',r:'Hafta sonu etkinliği şartı koydu.'},
+      {id:'KAYM',ad:'Kaymakamlık / NAO',k:'İlçe',r:'Kurumsal protokol eksikliği.'},
+      {id:'OKUL',ad:'Göç Alan Ortaokul',k:'Okul',r:'Dış bağımlılık yüzünden devamsızlık tekrar sıçradı.'}
+    ],
+    edges:[['MEB','OKUL','KOPUS','Esnek ödenek yok'],['BEL','OKUL','KOPUS','Servis kesildi'],['STK','OKUL','KOPUS','Koşullu destek'],['KAYM','OKUL','KOORD','Kurumsal NAO önerisi']]
+  },
+  '3.1':{ad:'3.1 · 87/100 Risk Puanı vs. 3 Satır Not (K3.1, K3.2)',kuram:'Simon Sınırlı Rasyonellik · Alon-Barkat Otomasyon Yanlılığı',
+    desc:'Müdür yardımcısı 45 yazışma altında 87/100 YZ skoruna bakıp öğretmen notunu okumadan RAM sevki yapıyor.',
+    nodes:[
+      {id:'YZ',ad:'YZ Erken Uyarı Paneli',k:'İl',r:'Elif için 87/100 Kırmızı Risk üretti.'},
+      {id:'RAM',ad:'İlçe RAM',k:'İlçe',r:'Gereksiz acil sevk dosyası ulaştı.'},
+      {id:'MY',ad:'Müdür Yardımcısı (45 evrak)',k:'Okul',r:'Zaman baskısında otomasyon yanlılığına düştü.'},
+      {id:'OGRT',ad:'Sınıf Öğretmeni',k:'Okul',r:'"Annesi ameliyat oldu, isteği yüksek" notu defterde kaldı.'},
+      {id:'ELIF',ad:'Elif (11. Sınıf)',k:'Okul',r:'Gereksiz sevk yerine 2 haftalık telafi desteğine ihtiyacı vardı.'}
+    ],
+    edges:[['YZ','MY','VERI','87/100 Kırmızı Skor'],['MY','RAM','KOPUS','Bağlamsız acil sevk'],['OGRT','MY','KOPUS','Defter notu okunmadı'],['OGRT','ELIF','KOORD','Bağlam bilgisi'],['MY','ELIF','KARAR','HITL kapısı gerekli']]
+  },
+  '3.2':{ad:'3.2 · %98 Algoritma RAM\'ı Neden Kilitledi? (K3.3, K3.2)',kuram:'Bayes PPV Duvarı · Federe Veri · KVKK',
+    desc:'20.000 öğrencide 488 alarmın 398\'i yanlış pozitif (PPV %18,4); il MEM kimlikli Excel listesi istiyor.',
+    nodes:[
+      {id:'IL',ad:'İl MEM (İsim Listesi)',k:'İl',r:'488 T.C. kimlikli Excel isteyerek KVKK\'yı zorluyor.'},
+      {id:'ALG',ad:'%98 Özgüllük Yazılımı',k:'İl',r:'90 gerçek + 398 yanlış pozitif = 488 alarm.'},
+      {id:'RAM',ad:'3 İlçe RAM (Kilitlendi)',k:'İlçe',r:'488 dosya altında 9 hafta kuyruk oluştu.'},
+      {id:'KASA',ad:'Okul Kimlik Kasası',k:'Okul',r:'Federe modelde kimlik yalnız burada kalmalı.'},
+      {id:'GERC',ad:'90 Gerçek Ağır Risk',k:'Okul',r:'398 yanlış alarm yüzünden 9 hafta bekledi.'}
+    ],
+    edges:[['ALG','RAM','KOPUS','398 yanlış pozitif kuyruğu'],['KASA','IL','KOPUS','T.C. kimlikli Excel (KVKK ihlali)'],['KASA','IL','VERI','Federe toplulaştırılmış öneri'],['RAM','GERC','KOPUS','9 hafta gecikme']]
+  },
+  '3.3':{ad:'3.3 · Normal Evrak mı, Acil Yan Kanal mı? (K3.4, K3.1)',kuram:'Boin · Thompson · Mintzberg Acil Yan Kanal',
+    desc:'Konteyner kent sıçramasında 7 haftalık hiyerarşik yazışma 110 terk üretirken, komşu ilçe 48 saatte ağ kurdu.',
+    nodes:[
+      {id:'GM',ad:'MEB Genel Müdürlük',k:'Merkez',r:'Normal yazışma 7 haftada onaylandı.'},
+      {id:'IL',ad:'İl MEM',k:'İl',r:'Rutin evrak zinciri darboğazı.'},
+      {id:'ILCE1',ad:'İlçe 1 (Rutin Hiyerarşi)',k:'İlçe',r:'7 hafta bekledi → 110 öğrenci okulu bıraktı.'},
+      {id:'ILCE2',ad:'İlçe 2 (48 Saat Yan Kanal)',k:'İlçe',r:'Müdürler + RAM + SHM 48 saatte mobil ekip kurdu.'},
+      {id:'OKUL',ad:'3 Lise (%35 Devamsızlık)',k:'Okul',r:'Afet sonrası kitlesel akademik kopuş.'}
+    ],
+    edges:[['OKUL','ILCE1','IDARI','Ayrı resmî yazılar'],['ILCE1','IL','KOPUS','7 hafta gecikme'],['IL','GM','IDARI','Onay kuyruğu'],['OKUL','ILCE2','KARAR','48 saat acil yan kanal'],['ILCE2','OKUL','KOORD','Mobil destek ekibi']]
+  },
+  '4.1':{ad:'4.1 · Yeşil Yanan Pano, Sessiz Sınıflar (K4.1, K4.4)',kuram:'Meyer & Rowan Decoupling · DiMaggio & Powell · Goodhart',
+    desc:'Telafi panosu %96 yeşil yanıyor ama öğretmenler formları nöbet arasında dolduruyor, sınıfta pratik değişmiyor.',
+    nodes:[
+      {id:'MEB',ad:'Bakanlık Pano Sistemi',k:'Merkez',r:'Aylık telafi formu sayısını KPI yaptı.'},
+      {id:'IL',ad:'İl/İlçe Pano (%96 Yeşil)',k:'İl',r:'Sarı yanan okul göze batar baskısı.'},
+      {id:'MUD',ad:'Okul Müdürü',k:'Okul',r:'Formların zamanında girilmesini denetliyor.'},
+      {id:'OGRT',ad:'Öğretmenler',k:'Okul',r:'Nöbet arasında toplu form giriyor (törensel uyum).'},
+      {id:'SIN',ad:'Sınıf Pratiği',k:'Okul',r:'Müfredat yetiştirme baskısıyla telafi yapılamıyor.'}
+    ],
+    edges:[['MEB','IL','IDARI','KPI baskısı'],['IL','MUD','KARAR','Yeşil pano beklentisi'],['OGRT','MUD','VERI','%96 biçimsel form'],['MUD','IL','VERI','Çarpıtılmış yeşil sinyal'],['OGRT','SIN','KOPUS','Yapısal ayrışma (Decoupling)']]
+  },
+  '4.2':{ad:'4.2 · Zümre Koalisyonu ve Meşruiyet Krizi (K4.2, K4.1)',kuram:'Stephen Ball Mikropolitika · Crozier Belirsizlik Alanı',
+    desc:'Müdür 9. sınıf DYK kararını yönetmelik yetkisiyle tek başına geçirdi; 3 haftada pasif direniş doğdu.',
+    nodes:[
+      {id:'YON',ad:'MEB DYK Yönetmeliği',k:'Merkez',r:'Yasal yetkiyi müdüre veriyor ama fiili rızayı sağlamıyor.'},
+      {id:'MUD',ad:'Yeni Okul Müdürü',k:'Okul',r:'Yasal yetkiyle tek başına geçirdi (meşruiyet eksik).'},
+      {id:'KID',ad:'Kıdemli Zümre Koalisyonu',k:'Okul',r:'Ek ders ve program belirsizliğini kontrol ediyor (Crozier).'},
+      {id:'GENC',ad:'Genç Öğretmenler',k:'Okul',r:'Örgütsel sessizlik: haklı bulsa da söz almadı.'},
+      {id:'DYK',ad:'9. Sınıf Telafi DYK',k:'Okul',r:'3 haftada katılım düştü ve raporlama aksadı.'}
+    ],
+    edges:[['YON','MUD','IDARI','Yasal yetki'],['KID','GENC','KOPUS','Örgütsel sessizlik baskısı'],['KID','MUD','KOPUS','Pasif direniş'],['MUD','DYK','KARAR','Tek taraflı açılış'],['DYK','MUD','KOPUS','Düşük katılım']]
+  },
+  '4.3':{ad:'4.3 · İyi Niyetli Paylaşım, VKED İhlali (K4.3, K4.4)',kuram:'657 DMK · KVKK · Damgalama ve Soğutucu Etki',
+    desc:'24 riskli öğrencinin aile/rehberlik bilgisi okul WhatsApp grubuna atılınca damgalama ve şikâyet doğuyor.',
+    nodes:[
+      {id:'KVKK',ad:'KVKK & 657 DMK',k:'Merkez',r:'Amaçla sınırlılık, veri minimizasyonu ve gizlilik kuralı.'},
+      {id:'ILCE',ad:'İlçe MEM (Şikâyet)',k:'İlçe',r:'Velinin izinsiz veri paylaşımı dilekçesi ulaştı.'},
+      {id:'EKIP',ad:'Devamsızlık Ekibi',k:'Okul',r:'İyi niyetle ama güvensiz kanalda (WhatsApp) paylaştı.'},
+      {id:'WP',ad:'Genel Okul WhatsApp Grubu',k:'Okul',r:'Bilmesi gerekmeyen herkese hassas veri yayıldı.'},
+      {id:'OGR',ad:'Öğrenci & Veli',k:'Okul',r:'Damgalama + soğutucu etki → okulu tamamen bıraktı.'}
+    ],
+    edges:[['EKIP','WP','KOPUS','Hassas veri ifşası'],['WP','OGR','KOPUS','Sınıf içi damgalama'],['OGR','ILCE','KARAR','Resmî şikâyet'],['KVKK','EKIP','KARAR','VKED 3 kural zorunluluğu']]
+  },
+  '5.1':{ad:'5.1 · Kâğıt Üstünde 3 Gün, Sahada 42 Gün (K5.1, K5.3)',kuram:'İşlem Madenciliği · HLM · Sosyal Ağ Analizi (SNA)',
+    desc:'40 okulda süreç 3 gün yerine 42 gün sürüyor; gecikmenin %68\'i okul–RAM arayüzü ve müdür düğümünde.',
+    nodes:[
+      {id:'YON',ad:'MEB Yönergesi (3 Gün)',k:'Merkez',r:'Kâğıt üstündeki hedef SLA: 3 iş günü.'},
+      {id:'PM',ad:'İşlem Madenciliği & HLM',k:'İl',r:'42 gün fiili süre + %68 arayüz varyansı kanıtı.'},
+      {id:'RAM',ad:'İlçe RAM Kuyruğu',k:'İlçe',r:'Onay ve randevu bekleme darboğazı.'},
+      {id:'MUD',ad:'Okul Müdürü (SNA Düğümü)',k:'Okul',r:'Tüm bilgi burada tıkanıyor.'},
+      {id:'REHB',ad:'Rehberlik & Zümreler',k:'Okul',r:'Aralarında doğrudan yatay bağ yok (SNA bulgusu).'}
+    ],
+    edges:[['YON','MUD','IDARI','3 gün hedefi'],['REHB','MUD','KOPUS','Yatay bağ yok, müdürde tıkanma'],['MUD','RAM','KOPUS','42 günlük onay kuyruğu'],['PM','RAM','VERI','Kök neden (RCA) kanıtı'],['REHB','RAM','KOORD','Önerilen doğrudan yatay randevu']]
+  },
+  '5.2':{ad:'5.2 · Suçlu Arayan Denetim vs. Öğrenen Örgüt (K5.2, K5.3)',kuram:'Argyris Çift Döngü · Schein · Edmondson Adil Kültür',
+    desc:'"Kim ihmal etti?" denetimi açık liseye sessiz yönlendirme üretti; yeni müdür psikolojik güvenli öğrenmeye geçti.',
+    nodes:[
+      {id:'DEN1',ad:'Suçlayıcı Denetim',k:'İlçe',r:'"Kim ihmal etti?" → Savunmacı rutin tetikledi.'},
+      {id:'DEN2',ad:'Adil Kültür Oturumu',k:'İlçe',r:'3 okulun zihin modellerini birlikte sorguladığı öğrenme.'},
+      {id:'OKUL',ad:'3 Yüksek Terkli Okul',k:'Okul',r:'İlk yıl veriyi çarpıttı; ikinci yıl süreci yeniledi.'},
+      {id:'ACIK',ad:'Açık Liseye Yönlendirme',k:'Okul',r:'Kâğıt üstünde terk düştü, gerçek kayıp büyüdü.'}
+    ],
+    edges:[['DEN1','OKUL','KOPUS','Ceza korkusu (Schein)'],['OKUL','ACIK','KOPUS','Savunmacı rutin (Argyris)'],['DEN2','OKUL','KOORD','Psikolojik güvenlik'],['OKUL','DEN2','VERI','Çift döngülü geri bildirim']]
+  },
+  '5.3':{ad:'5.3 · Pilot Olmadan 81 İle Yaymak (K5.4, K5.3)',kuram:'Bolman–Deal 4 Çerçeve · Karar Kapıları · Hakkaniyet',
+    desc:'12 donanımlı okuldan 81 ile sıçranınca kırsalda uygulama sadakati %24\'te kaldı ve algoritmik eşitsizlik doğdu.',
+    nodes:[
+      {id:'GM',ad:'MEB Genel Müdürlük',k:'Merkez',r:'Karar kapısı olmadan 81 ile zorunlu yaygınlaştırma.'},
+      {id:'PIL',ad:'12 Donanımlı Pilot Okul',k:'İl',r:'Homojen örneklemde yapay yüksek başarı.'},
+      {id:'KAPI',ad:'3 Zorunlu Karar Kapısı',k:'Merkez',r:'Kapasite + Sadakat (>=%75) + Hakkaniyet kapıları.'},
+      {id:'KIR',ad:'Kırsal / Göç Alan Okullar',k:'Okul',r:'Norm eksik; uygulama sadakati %24\'te kaldı.'},
+      {id:'OGR',ad:'Dezavantajlı Öğrenciler',k:'Okul',r:'Algoritma orantısız biçimde "riskli" işaretledi.'}
+    ],
+    edges:[['PIL','GM','VERI','Homojen pilot sonucu'],['GM','KIR','KOPUS','Hazırlıksız 81 il zorunluluğu'],['KIR','OGR','KOPUS','Hakkaniyet ihlali (%24 sadakat)'],['KAPI','GM','KARAR','Ölçek öncesi 3 kapı denetimi']]
+  }
+};
+
+// Durum & URL parametresi
+const params = new URLSearchParams(location.search);
+let curKey = CASES[params.get('vaka')] ? params.get('vaka') : '1.1';
+let view = '3d', autoRot = true, selNode = null, dragging = false, lx=0, ly=0, dx=0, dy=0, clock=0;
+const cam = {ry:0.65, rx:0.35, dist:36};
+
+const selEl = document.getElementById('vakaSel');
+Object.keys(CASES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=CASES[k].ad;selEl.appendChild(o);});
+selEl.value = curKey;
+
+let nodes=[], edges=[], nMap={};
+function loadCase(k){
+  curKey = k; selEl.value = k; selNode = null; document.getElementById('detail').style.display='none';
+  const c = CASES[k];
+  document.getElementById('i-title').textContent = c.ad;
+  document.getElementById('i-desc').textContent = c.desc;
+  document.getElementById('i-kuram').textContent = 'Kuram: ' + c.kuram;
+  const byL = {Merkez:[],İl:[],İlçe:[],Okul:[]};
+  nodes = c.nodes.map(n=>({...n, x:0, y:LY[n.k], z:0}));
+  nodes.forEach(n=>byL[n.k].push(n));
+  LAYERS.forEach(l=>{
+    const arr = byL[l];
+    arr.forEach((n,i)=>{
+      if(arr.length===1){n.x=0;n.z=0;}
+      else{const a=(i/arr.length)*Math.PI*2+0.4; n.x=Math.cos(a)*8.2; n.z=Math.sin(a)*8.2;}
+    });
+  });
+  nMap={}; nodes.forEach(n=>nMap[n.id]=n);
+  edges = c.edges.map((e,i)=>({a:e[0],b:e[1],tip:e[2],lbl:e[3],idx:i}));
+  render2D();
+}
+
+function render2D(){
+  const c = CASES[curKey];
+  document.getElementById('viewTablo').innerHTML = `<h2 style="font-family:Georgia,serif;color:#F4A259;margin-bottom:10px">${c.ad} — Katman Tablosu</h2>
+    <table class="t2d"><thead><tr><th>Katman</th><th>Aktör / Birim</th><th>Vaka İçindeki Rolü / Sorunu</th></tr></thead><tbody>` +
+    nodes.map(n=>`<tr><td style="color:${LCOL[n.k]};font-weight:700">${n.k}</td><td><strong>${n.ad}</strong></td><td>${n.r}</td></tr>`).join('') + `</tbody></table>`;
+  document.getElementById('viewMatris').innerHTML = `<h2 style="font-family:Georgia,serif;color:#F4A259;margin-bottom:10px">${c.ad} — İlişki ve Kopuş Matrisi</h2>
+    <table class="t2d"><thead><tr><th>Kaynak</th><th>Hedef</th><th>İlişki Türü</th><th>Açıklama</th></tr></thead><tbody>` +
+    edges.map(e=>`<tr><td>${nMap[e.a].ad}</td><td>${nMap[e.b].ad}</td><td style="color:${RSTYLE[e.tip].c};font-weight:700">${RSTYLE[e.tip].lbl}</td><td>${e.lbl}</td></tr>`).join('') + `</tbody></table>`;
+}
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,proj=[];
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight-54;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize); resize();
+
+function project(x,y,z){
+  const cy=Math.cos(cam.ry),sy=Math.sin(cam.ry),x1=x*cy-z*sy,z1=x*sy+z*cy;
+  const cx=Math.cos(cam.rx),sx=Math.sin(cam.rx),y2=y*cx-z1*sx,z2=y*sx+z1*cx;
+  const fov=Math.min(W,H)*0.95, sc=fov/Math.max(6,cam.dist-z2);
+  return {sx:W*0.52+x1*sc, sy:H*0.51-y2*sc, z2, sc};
+}
+
+function draw(){
+  requestAnimationFrame(draw);
+  if(view!=='3d') return;
+  clock+=0.016;
+  if(autoRot && !dragging) cam.ry+=0.004;
+  ctx.clearRect(0,0,W,H);
+
+  // 4 Katman Diski
+  LAYERS.forEach(l=>{
+    const y=LY[l];
+    ctx.beginPath();
+    for(let i=0;i<=48;i++){const a=(i/48)*Math.PI*2,p=project(Math.cos(a)*11.5,y,Math.sin(a)*11.5); if(i===0)ctx.moveTo(p.sx,p.sy);else ctx.lineTo(p.sx,p.sy);}
+    ctx.fillStyle='rgba(29,78,137,0.09)'; ctx.fill();
+    ctx.strokeStyle='rgba(203,213,225,0.24)'; ctx.lineWidth=1; ctx.stroke();
+    const lp=project(0,y,12.6);
+    ctx.fillStyle=LCOL[l]; ctx.font='700 10.5px Segoe UI,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(l.toUpperCase()+' KATMANI', lp.sx, lp.sy);
+  });
+
+  // Düğümleri projekte et
+  const pm={};
+  proj = nodes.map(n=>{const p=project(n.x,n.y,n.z); const r=Math.max(8, 10*(p.sc/22)); const it={...n,...p,r}; pm[n.id]=it; return it;});
+
+  // Kenarlar + akan ışıklar
+  edges.forEach(e=>{
+    const a=pm[e.a], b=pm[e.b]; if(!a||!b) return;
+    const st=RSTYLE[e.tip];
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2+(Math.abs(a.y-b.y)<1?2.5:0), mz=(a.z+b.z)/2;
+    const c=project(mx*1.18,my,mz*1.18);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.quadraticCurveTo(c.sx,c.sy,b.sx,b.sy);
+    ctx.strokeStyle=st.c; ctx.lineWidth=st.w;
+    if(e.tip==='KOPUS') ctx.setLineDash([6,4]);
+    ctx.stroke(); ctx.setLineDash([]);
+    for(let d=0;d<st.dot;d++){
+      const t=(clock*st.sp+d/st.dot+e.idx*0.17)%1, it=1-t;
+      const px=it*it*a.sx+2*it*t*c.sx+t*t*b.sx, py=it*it*a.sy+2*it*t*c.sy+t*t*b.sy;
+      ctx.beginPath(); ctx.arc(px,py,st.w*1.4,0,Math.PI*2); ctx.fillStyle='#FFFFFF'; ctx.fill();
+    }
+    // İlişki etiketi
+    ctx.fillStyle='rgba(7,20,38,0.82)';
+    ctx.font='600 9.8px Segoe UI,sans-serif'; ctx.textAlign='center';
+    const tw=ctx.measureText(e.lbl).width;
+    ctx.fillRect(c.sx-tw/2-4,c.sy-9,tw+8,13);
+    ctx.fillStyle=st.c; ctx.fillText(e.lbl,c.sx,c.sy+1);
+    ctx.restore();
+  });
+
+  // Düğümler
+  [...proj].sort((a,b)=>a.z2-b.z2).forEach(n=>{
+    const col=LCOL[n.k];
+    const g=ctx.createRadialGradient(n.sx-n.r*0.3,n.sy-n.r*0.3,1,n.sx,n.sy,n.r);
+    g.addColorStop(0,'#FFFFFF'); g.addColorStop(0.4,col); g.addColorStop(1,'#0B2545');
+    ctx.beginPath(); ctx.arc(n.sx,n.sy,n.r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle=(selNode===n.id?'#F4A259':'rgba(255,255,255,0.65)'); ctx.lineWidth=(selNode===n.id?2.5:1.1); ctx.stroke();
+    ctx.font='700 11px Segoe UI,sans-serif'; ctx.textAlign='center';
+    const tw=ctx.measureText(n.ad).width;
+    ctx.fillStyle='rgba(7,20,38,0.88)'; ctx.fillRect(n.sx-tw/2-5,n.sy-n.r-19,tw+10,16);
+    ctx.fillStyle='#FFFFFF'; ctx.fillText(n.ad,n.sx,n.sy-n.r-7);
+  });
+}
+
+cv.onmousedown=e=>{dragging=true;dx=lx=e.clientX;dy=ly=e.clientY;};
+addEventListener('mousemove',e=>{if(!dragging)return;cam.ry+=(e.clientX-lx)*0.007;cam.rx=Math.max(-1.1,Math.min(1.1,cam.rx+(e.clientY-ly)*0.007));lx=e.clientX;ly=e.clientY;});
+addEventListener('mouseup',e=>{
+  if(!dragging)return; dragging=false;
+  if(Math.hypot(e.clientX-dx,e.clientY-dy)<5){
+    const rect=cv.getBoundingClientRect(), mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    const hit=[...proj].sort((a,b)=>b.z2-a.z2).find(n=>Math.hypot(mx-n.sx,my-n.sy)<=n.r+8);
+    if(hit){
+      selNode=hit.id; const d=document.getElementById('detail'); d.style.display='block';
+      document.getElementById('d-layer').textContent=hit.k.toUpperCase()+' KATMANI';
+      document.getElementById('d-name').textContent=hit.ad;
+      document.getElementById('d-role').textContent=hit.r;
+      const rels=edges.filter(x=>x.a===hit.id||x.b===hit.id);
+      document.getElementById('d-rels').innerHTML='<b>İlişkiler:</b><br>'+rels.map(x=>`<div style="margin-top:4px;padding:4px 6px;border-left:3px solid ${RSTYLE[x.tip].c};background:rgba(255,255,255,0.06)">${x.a===hit.id?'→ '+nMap[x.b].ad:'← '+nMap[x.a].ad}<br><small style="color:#94A3B8">${RSTYLE[x.tip].lbl}: ${x.lbl}</small></div>`).join('');
+    }
+  }
+});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(18,Math.min(68,cam.dist+e.deltaY*0.03));},{passive:false});
+selEl.onchange=()=>loadCase(selEl.value);
+document.getElementById('d-close').onclick=()=>{selNode=null;document.getElementById('detail').style.display='none';};
+document.getElementById('rotBtn').onclick=function(){autoRot=!autoRot;this.classList.toggle('on',autoRot);};
+document.getElementById('pngBtn').onclick=()=>{const a=document.createElement('a');a.download='EYT603_3B_'+curKey+'.png';a.href=cv.toDataURL('image/png');a.click();};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  view=b.dataset.v; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  document.getElementById('view3d').style.display=view==='3d'?'block':'none';
+  document.getElementById('info').style.display=view==='3d'?'block':'none';
+  document.getElementById('viewTablo').classList.toggle('on',view==='tablo');
+  document.getElementById('viewMatris').classList.toggle('on',view==='matris');
+});
+
+loadCase(curKey); draw();
+</script>
+</body>
+</html>
